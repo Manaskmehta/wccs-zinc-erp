@@ -1,0 +1,189 @@
+'use client';
+
+import { Fragment, useMemo, useState } from 'react';
+import useSWR from 'swr';
+import Link from 'next/link';
+import { ChevronDown, ChevronRight, Warehouse } from 'lucide-react';
+import { PageHeader } from '@/components/ui/page-header';
+import { StatCard } from '@/components/ui/stat-card';
+import { SectionCard } from '@/components/ui/section-card';
+import { EmptyState } from '@/components/ui/empty-state';
+import { StatCardSkeleton, TableSkeleton } from '@/components/loading-skeleton';
+import { buttonVariants } from '@/components/ui/button';
+import { calcPartialWeightKg, sumGrossKg, formatWeightKg } from '@/lib/format';
+import { InwardStock } from '@/types';
+import { cn } from '@/lib/utils';
+
+const fetcher = (url: string) => fetch(url).then((r) => r.json());
+
+interface BatchGroup {
+  batch_no: string;
+  rows: InwardStock[];
+  count: number;
+  totalGross: string;
+}
+
+function groupByBatch(stock: InwardStock[]): BatchGroup[] {
+  const map = new Map<string, InwardStock[]>();
+  for (const row of stock) {
+    if (!map.has(row.batch_no)) map.set(row.batch_no, []);
+    map.get(row.batch_no)!.push(row);
+  }
+  return Array.from(map.entries()).map(([batch_no, rows]) => ({
+    batch_no,
+    rows,
+    count: rows.length,
+    totalGross: sumGrossKg(rows),
+  }));
+}
+
+export default function StockPage() {
+  const { data, isLoading } = useSWR('/api/issue/stock', fetcher);
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+
+  const stock: InwardStock[] = data?.stock ?? [];
+  const groups = useMemo(() => groupByBatch(data?.stock ?? []), [data?.stock]);
+  const totalBalancePcs = stock.reduce((sum, r) => sum + r.balance_pcs, 0);
+  const totalGross = formatWeightKg(
+    stock.reduce(
+      (sum, r) => sum + parseFloat(calcPartialWeightKg(r.gross_qty_kg, r.balance_pcs, r.total_pcs)),
+      0
+    )
+  );
+
+  function toggle(batchNo: string) {
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(batchNo)) next.delete(batchNo);
+      else next.add(batchNo);
+      return next;
+    });
+  }
+
+  return (
+    <div className="space-y-8">
+      <PageHeader
+        title="Live Stock"
+        description="Real-time view of available bundle balance (partial stock included), grouped by batch."
+        breadcrumbs={[{ label: 'Stock' }]}
+        actions={
+          <Link href="/issue/new" className={cn(buttonVariants({ variant: 'outline' }), 'inline-flex items-center')}>
+            Issue from Stock
+          </Link>
+        }
+      />
+
+      {isLoading ? (
+        <StatCardSkeleton />
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <StatCard label="Balance Pcs" value={totalBalancePcs} subtext="Across all bundles" icon={Warehouse} variant="success" />
+          <StatCard label="Balance Gross" value={`${totalGross}`} subtext="Kilograms (kg)" icon={Warehouse} variant="primary" />
+        </div>
+      )}
+
+      <SectionCard
+        title="Stock by Batch"
+        description={`${groups.length} batch${groups.length !== 1 ? 'es' : ''} in inventory`}
+        noPadding
+      >
+        {isLoading ? (
+          <div className="p-6">
+            <TableSkeleton rows={8} />
+          </div>
+        ) : groups.length === 0 ? (
+          <EmptyState
+            icon={Warehouse}
+            title="No stock available"
+            description="All bundles have been issued or no inward entries exist yet."
+            actionLabel="Add Inward Stock"
+            actionHref="/inward/new"
+          />
+        ) : (
+          <div className="data-table-wrap rounded-none border-0">
+            <table>
+              <thead>
+                <tr>
+                  <th className="w-10" />
+                  <th>Batch No.</th>
+                  <th className="text-right">Bundles</th>
+                  <th className="text-right">Balance Pcs</th>
+                  <th className="text-right">Balance Gross (kg)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {groups.map((g) => {
+                  const isOpen = expanded.has(g.batch_no);
+                  return (
+                    <Fragment key={g.batch_no}>
+                      <tr className="cursor-pointer" onClick={() => toggle(g.batch_no)}>
+                        <td className="text-muted-foreground">
+                          {isOpen ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
+                        </td>
+                        <td className="font-mono text-sm font-semibold">{g.batch_no}</td>
+                        <td className="text-right">
+                          <span className="inline-flex min-w-[2rem] justify-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
+                            {g.count}
+                          </span>
+                        </td>
+                        <td className="text-right font-mono text-sm">
+                          {g.rows.reduce((sum, r) => sum + r.balance_pcs, 0)}
+                        </td>
+                        <td className="text-right font-mono text-sm font-semibold">
+                          {g.rows
+                            .reduce(
+                              (sum, r) =>
+                                sum + parseFloat(calcPartialWeightKg(r.gross_qty_kg, r.balance_pcs, r.total_pcs)),
+                              0
+                            )
+                            .toFixed(4)}
+                        </td>
+                      </tr>
+                      {isOpen && (
+                        <tr>
+                          <td colSpan={5} className="bg-muted p-0">
+                            <div className="overflow-x-auto border-t border-border/40 px-2 py-3 sm:px-4">
+                              <table className="w-full min-w-[480px] text-sm">
+                                <thead>
+                                  <tr className="text-xs uppercase tracking-wider text-muted-foreground">
+                                    <th className="pb-2 text-left font-semibold">Invoice</th>
+                                    <th className="pb-2 text-left font-semibold">Bundle No.</th>
+                                    <th className="pb-2 text-right font-semibold">Balance Pcs</th>
+                                    <th className="pb-2 text-right font-semibold">Balance Gross (kg)</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {g.rows.map((r) => (
+                                    <tr key={r.inward_id} className="border-t border-border/30">
+                                      <td className="py-2.5 font-mono text-xs text-muted-foreground">{r.invoice_no}</td>
+                                      <td className="py-2.5 font-medium">
+                                        {r.ingot_batch_no}
+                                        {r.balance_pcs < r.total_pcs && (
+                                          <span className="ml-1.5 text-[10px] font-semibold text-amber-600">partial</span>
+                                        )}
+                                      </td>
+                                      <td className="py-2.5 text-right font-mono text-xs">
+                                        {r.balance_pcs} / {r.total_pcs}
+                                      </td>
+                                      <td className="py-2.5 text-right font-mono text-xs font-semibold">
+                                        {calcPartialWeightKg(r.gross_qty_kg, r.balance_pcs, r.total_pcs)}
+                                      </td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </SectionCard>
+    </div>
+  );
+}

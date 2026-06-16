@@ -1,0 +1,180 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+@layer base {
+  :root {
+    --background: oklch(0.985 0.002 247);
+    --foreground: oklch(0.21 0.03 255);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.21 0.03 255);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.21 0.03 255);
+    --primary: oklch(0.42 0.09 255);
+    --primary-foreground: oklch(0.99 0 0);
+    --secondary: oklch(0.96 0.01 255);
+    --secondary-foreground: oklch(0.32 0.05 255);
+    --muted: oklch(0.96 0.008 255);
+    --muted-foreground: oklch(0.5 0.03 255);
+    --accent: oklch(0.94 0.02 175);
+    --accent-foreground: oklch(0.28 0.06 175);
+    --destructive: oklch(0.55 0.2 25);
+    --border: oklch(0.91 0.01 255);
+    --input: oklch(0.91 0.01 255);
+    --ring: oklch(0.42 0.09 255);
+    --radius: 0.75rem;
+    --sidebar: oklch(0.17 0.03 255);
+    --sidebar-foreground: oklch(0.92 0.01 255);
+    --sidebar-primary: oklch(0.55 0.12 175);
+    --sidebar-primary-foreground: oklch(0.99 0 0);
+    --sidebar-accent: oklch(0.22 0.04 255);
+    --sidebar-accent-foreground: oklch(0.95 0.01 255);
+    --sidebar-border: oklch(0.28 0.04 255);
+    --sidebar-ring: oklch(0.55 0.12 175);
+    --success: oklch(0.52 0.14 160);
+    --warning: oklch(0.72 0.15 75);
+    --zinc: oklch(0.62 0.02 255);
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+
+  h1, h2, h3 {
+    @apply tracking-tight;
+  }
+}
+
+@layer components {
+  .app-canvas {
+    @apply relative min-h-screen;
+    background-color: var(--background);
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -20%, oklch(0.42 0.09 255 / 0.08), transparent),
+      radial-gradient(circle at 100% 0%, oklch(0.55 0.12 175 / 0.06), transparent 40%),
+      linear-gradient(to bottom, oklch(0.99 0.002 255), oklch(0.97 0.004 255));
+  }
+
+  .app-canvas::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(oklch(0.42 0.09 255 / 0.04) 1px, transparent 1px);
+    background-size: 24px 24px;
+    pointer-events: none;
+    mask-image: linear-gradient(to bottom, black 0%, transparent 70%);
+  }
+
+  .glass-card {
+    @apply rounded-xl border border-white/60 bg-card shadow-sm backdrop-blur-sm;
+    box-shadow:
+      0 1px 2px oklch(0.21 0.03 255 / 0.04),
+      0 4px 16px oklch(0.21 0.03 255 / 0.03);
+  }
+
+  .glass-card-hover {
+    @apply glass-card transition-all duration-200 hover:shadow-md;
+  }
+
+  .data-table-wrap {
+    @apply overflow-x-auto rounded-lg border bg-card;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .data-table-wrap table {
+    @apply w-full min-w-[640px];
+  }
+
+  .data-table-wrap thead {
+    @apply bg-muted;
+    opacity: 0.95;
+  }
+
+  .data-table-wrap th {
+    @apply h-10 whitespace-nowrap px-3 text-left text-[10px] font-semibold uppercase tracking-wider text-muted-foreground sm:h-11 sm:px-4 sm:text-xs;
+  }
+
+  .data-table-wrap td {
+    @apply whitespace-nowrap px-3 py-3 text-sm sm:px-4 sm:py-3.5;
+  }
+
+  .data-table-wrap--compact table {
+    @apply min-w-[480px];
+  }
+
+  .data-table-wrap tbody tr {
+    @apply border-t transition-colors;
+  }
+
+  .data-table-wrap tbody tr:hover {
+    background-color: oklch(0.96 0.008 255 / 0.6);
+  }
+
+  .shimmer {
+    @apply relative overflow-hidden bg-muted;
+  }
+
+  .shimmer::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, oklch(1 0 0 / 0.5), transparent);
+    animation: shimmer 1.5s infinite;
+  }
+
+  @keyframes shimmer {
+    100% {
+      transform: translateX(100%);
+    }
+  }
+
+  .step-indicator {
+    @apply flex items-center gap-2 text-sm font-medium;
+  }
+
+  .step-dot {
+    @apply flex size-7 items-center justify-center rounded-full text-xs font-semibold;
+  }
+
+  .step-dot-active {
+    @apply bg-primary text-primary-foreground shadow-sm;
+  }
+
+  .step-dot-done {
+    @apply bg-emerald-100 text-emerald-700;
+  }
+
+  .step-dot-pending {
+    @apply bg-muted text-muted-foreground;
+  }
+
+  .dropzone {
+    @apply relative flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-6 transition-all duration-200 sm:p-10 lg:p-12;
+  }
+
+  .dropzone-idle {
+    @apply border-border hover:border-primary;
+    background-color: oklch(0.96 0.008 255 / 0.5);
+  }
+
+  .dropzone-idle:hover {
+    background-color: oklch(0.42 0.09 255 / 0.04);
+  }
+
+  .dropzone-active {
+    @apply border-primary ring-4;
+    background-color: oklch(0.42 0.09 255 / 0.05);
+    --tw-ring-color: oklch(0.42 0.09 255 / 0.1);
+  }
+}
