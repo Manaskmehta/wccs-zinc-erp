@@ -3,6 +3,9 @@ import { readSheet } from '@/lib/sheets';
 import { apiErrorResponse } from '@/lib/api-error';
 import { hasAvailableStock, rowToInward } from '@/lib/inward';
 import { calcPartialWeightKg } from '@/lib/format';
+import { dynamic, NO_CACHE_HEADERS, revalidate } from '@/lib/api-route';
+
+export { dynamic, revalidate };
 
 export async function GET(req: NextRequest) {
   try {
@@ -22,7 +25,7 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    return NextResponse.json({ stock });
+    return NextResponse.json({ stock }, { headers: NO_CACHE_HEADERS });
   } catch (err) {
     return apiErrorResponse('issue/stock/GET', err, 'Failed to fetch stock');
   }

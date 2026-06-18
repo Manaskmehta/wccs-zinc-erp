@@ -3,6 +3,9 @@ import { readSheet, appendRow } from '@/lib/sheets';
 import { apiErrorResponse } from '@/lib/api-error';
 import { v4 as uuidv4 } from 'uuid';
 import { Plant } from '@/types';
+import { dynamic, NO_CACHE_HEADERS, revalidate } from '@/lib/api-route';
+
+export { dynamic, revalidate };
 
 function rowToPlant(row: string[]): Plant {
   return {
@@ -16,7 +19,7 @@ export async function GET() {
   try {
     const rows = await readSheet('plants');
     const plants = rows.filter((r) => r[0]).map(rowToPlant);
-    return NextResponse.json({ plants });
+    return NextResponse.json({ plants }, { headers: NO_CACHE_HEADERS });
   } catch (err) {
     return apiErrorResponse('plants/GET', err, 'Failed to fetch plants');
   }

@@ -5,6 +5,20 @@ export const INGOT_BATCH_PCS = 40;
 export const SHEET_TABS = ['vendors', 'plants', 'inward_stock', 'issues'] as const;
 export type SheetTab = (typeof SHEET_TABS)[number];
 
+/** Append-only audit tab for voided inward/issue rows */
+export const DELETED_ENTRIES_TAB = 'deleted_entries' as const;
+export type DeletedEntityType = 'inward' | 'issue';
+
+export const DELETED_ENTRIES_HEADERS = [
+  'delete_id',
+  'entity_type',
+  'entity_id',
+  'deleted_at',
+  'deleted_reason',
+  'reversal_note',
+  'original_data',
+] as const;
+
 export const EXPECTED_HEADERS: Record<SheetTab, readonly string[]> = {
   vendors: ['vendor_id', 'vendor_name', 'gst_no', 'contact', 'created_at'],
   plants: ['plant_id', 'plant_name', 'created_at'],
@@ -59,6 +73,13 @@ export const INWARD_COL = {
 /** Column letters for canonical inward_stock updates */
 export const INWARD_STATUS_COL = 'M';
 export const INWARD_BALANCE_PCS_COL = 'L';
+
+export function colIndexToLetter(index: number): string {
+  if (index < 0 || index > 25) {
+    throw new Error(`Column index out of range: ${index}`);
+  }
+  return String.fromCharCode(65 + index);
+}
 
 /** Column indices for canonical issues format */
 export const ISSUE_COL = {

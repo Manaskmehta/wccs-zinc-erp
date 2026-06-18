@@ -3,6 +3,9 @@ import { readSheet } from '@/lib/sheets';
 import { apiErrorResponse } from '@/lib/api-error';
 import { rowToCanonicalIssue } from '@/lib/sheet-schema';
 import { Issue, IssueShift, IssueTime } from '@/types';
+import { dynamic, NO_CACHE_HEADERS, revalidate } from '@/lib/api-route';
+
+export { dynamic, revalidate };
 
 export async function GET() {
   try {
@@ -22,7 +25,7 @@ export async function GET() {
         created_at: canonical.created_at,
       };
     });
-    return NextResponse.json({ issues });
+    return NextResponse.json({ issues }, { headers: NO_CACHE_HEADERS });
   } catch (err) {
     return apiErrorResponse('issues/GET', err, 'Failed to fetch issues');
   }

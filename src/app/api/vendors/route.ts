@@ -3,6 +3,9 @@ import { readSheet, appendRow } from '@/lib/sheets';
 import { apiErrorResponse } from '@/lib/api-error';
 import { v4 as uuidv4 } from 'uuid';
 import { Vendor } from '@/types';
+import { dynamic, NO_CACHE_HEADERS, revalidate } from '@/lib/api-route';
+
+export { dynamic, revalidate };
 
 function rowToVendor(row: string[]): Vendor {
   return {
@@ -18,7 +21,7 @@ export async function GET() {
   try {
     const rows = await readSheet('vendors');
     const vendors = rows.filter((r) => r[0]).map(rowToVendor);
-    return NextResponse.json({ vendors });
+    return NextResponse.json({ vendors }, { headers: NO_CACHE_HEADERS });
   } catch (err) {
     return apiErrorResponse('vendors/GET', err, 'Failed to fetch vendors');
   }

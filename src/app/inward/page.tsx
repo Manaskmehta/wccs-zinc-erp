@@ -3,13 +3,15 @@
 import { Fragment, useState } from 'react';
 import useSWR from 'swr';
 import Link from 'next/link';
-import { ChevronDown, ChevronRight, Package, PackagePlus } from 'lucide-react';
-import { buttonVariants } from '@/components/ui/button';
+import { ChevronDown, ChevronRight, Package, PackagePlus, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { buttonVariants, Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { SectionCard } from '@/components/ui/section-card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { TableSkeleton } from '@/components/loading-skeleton';
+import { DeleteEntryDialog } from '@/components/delete-entry-dialog';
 import { formatDate, formatInwardLocation, formatMake, sumGrossKg, compareDateStrings } from '@/lib/format';
 import { InwardStock, Vendor } from '@/types';
 import { cn } from '@/lib/utils';
@@ -54,9 +56,10 @@ function groupByInvoice(rows: InwardStock[]): InvoiceGroup[] {
 }
 
 export default function InwardPage() {
-  const { data: inwardData, isLoading } = useSWR('/api/inward/list', fetcher);
+  const { data: inwardData, isLoading, mutate } = useSWR('/api/inward/list', fetcher);
   const { data: vendorData } = useSWR('/api/vendors', fetcher);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [deleteTarget, setDeleteTarget] = useState<InwardStock | null>(null);
 
   const inward: InwardStock[] = inwardData?.inward ?? [];
   const vendors: Vendor[] = vendorData?.vendors ?? [];
@@ -65,6 +68,28 @@ export default function InwardPage() {
   const groups = groupByInvoice(inward).sort(
     (a, b) => compareDateStrings(a.invoice_date, b.invoice_date)
   );
+
+  function canDeleteBundle(row: InwardStock): boolean {
+    return row.balance_pcs === row.total_pcs && row.status === 'IN_STOCK';
+  }
+
+  async function handleDeleteInward(reason: string) {
+    if (!deleteTarget) return;
+
+    const res = await fetch('/api/inward/delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ inward_id: deleteTarget.inward_id, reason }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      throw new Error(json.error ?? 'Failed to delete inward bundle');
+    }
+
+    toast.success(json.message ?? 'Inward bundle deleted');
+    setDeleteTarget(null);
+    await mutate();
+  }
 
   function toggle(key: string) {
     setExpanded((prev) => {
@@ -163,6 +188,7 @@ export default function InwardPage() {
                                     <th className="pb-2 text-right font-semibold">Net (kg)</th>
                                     <th className="pb-2 text-right font-semibold">Gross (kg)</th>
                                     <th className="pb-2 text-right font-semibold">Status</th>
+                                    <th className="pb-2 text-right font-semibold">Actions</th>
                                   </tr>
                                 </thead>
                                 <tbody>
@@ -174,6 +200,28 @@ export default function InwardPage() {
                                       <td className="py-2.5 text-right font-mono text-xs">{r.gross_qty_kg}</td>
                                       <td className="py-2.5 text-right">
                                         <StatusBadge status={r.status} />
+                                      </td>
+                                      <td className="py-2.5 text-right">
+                                        {canDeleteBundle(r) ? (
+                                          <Button
+                                            variant="destructive"
+                                            size="xs"
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              setDeleteTarget(r);
+                                            }}
+                                          >
+                                            <Trash2 className="size-3" />
+                                            Delete
+                                          </Button>
+                                        ) : (
+                                          <span
+                                            className="text-xs text-muted-foreground"
+                                            title="Delete all related issues first, or only unissued bundles can be removed"
+                                          >
+                                            —
+                                          </span>
+                                        )}
                                       </td>
                                     </tr>
                                   ))}
@@ -191,6 +239,29 @@ export default function InwardPage() {
           </div>
         )}
       </SectionCard>
+
+      <DeleteEntryDialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+        title="Delete inward bundle?"
+        description={
+          deleteTarget
+            ? `Bundle ${deleteTarget.ingot_batch_no} (invoice ${deleteTarget.invoice_no}) will be removed from stock. ` +
+              `The full row is archived in the deleted_entries sheet. This only works for bundles with no issues.`
+            : ''
+        }
+        confirmLabel="Delete bundle"
+        onConfirm={async (reason) => {
+          try {
+            await handleDeleteInward(reason);
+          } catch (err) {
+            toast.error(err instanceof Error ? err.message : 'Failed to delete inward bundle');
+            throw err;
+          }
+        }}
+      />
     </div>
   );
 }

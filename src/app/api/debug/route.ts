@@ -3,6 +3,9 @@ import { getGoogleEnvStatus } from '@/lib/google-env';
 import { logApiError } from '@/lib/api-error';
 import { readSheet, readSheetHeaders, testSheetsConnection } from '@/lib/sheets';
 import { EXPECTED_HEADERS, SHEET_TABS, type SheetTab, validateTabHeaders } from '@/lib/sheet-schema';
+import { dynamic, revalidate } from '@/lib/api-route';
+
+export { dynamic, revalidate };
 
 interface DebugResult {
   ok: boolean;
