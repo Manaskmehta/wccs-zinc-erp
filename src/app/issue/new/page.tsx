@@ -186,7 +186,7 @@ export default function NewIssuePage() {
   }
 
   return (
-    <div className="space-y-6 pb-32 sm:space-y-8 sm:pb-28">
+    <div className="min-w-0 space-y-6 overflow-x-hidden pb-32 sm:space-y-8 sm:pb-28">
       <PageHeader
         title="New Issue"
         description="Issue full or partial quantities from ingot bundles (40 pcs each) to a plant."
@@ -194,7 +194,7 @@ export default function NewIssuePage() {
       />
 
       <SectionCard title="Issue Details" description="Shift, time slot, and plant">
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">
           <div className="space-y-2">
             <Label>Shift *</Label>
             <Select
@@ -342,17 +342,17 @@ export default function NewIssuePage() {
                   {allVisibleSelected ? 'Deselect visible' : `Select visible (${filteredStock.length})`}
                 </Button>
               </div>
-              <div className="max-h-[min(70vh,640px)] overflow-auto">
+              <div className="max-h-[min(70vh,640px)] overflow-y-auto overflow-x-hidden">
                 <div className="data-table-wrap rounded-none border-0">
                   <table>
                     <thead className="sticky top-0 z-10 bg-background">
                       <tr>
-                        <th className="w-12" />
-                        <th>Bundle No.</th>
+                        <th className="w-10" />
+                        <th className="cell-clip">Bundle No.</th>
                         <th className="text-right">Balance Pcs</th>
                         <th className="text-right">Issue Pcs</th>
-                        <th className="text-right">Balance Gross (kg)</th>
-                        <th>Invoice</th>
+                        <th className="hidden sm:table-cell text-right">Balance Gross (kg)</th>
+                        <th className="hidden md:table-cell cell-clip">Invoice</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -376,12 +376,12 @@ export default function NewIssuePage() {
                               />
                             </td>
                             <td
-                              className="cursor-pointer font-mono text-sm font-medium"
+                              className="cell-clip cursor-pointer font-mono text-sm font-medium"
                               onClick={() => toggleRow(row)}
                             >
-                              {row.ingot_batch_no}
+                              <span className="truncate">{row.ingot_batch_no}</span>
                               {isPartial && (
-                                <span className="ml-2 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 ring-1 ring-amber-200">
+                                <span className="ml-1 rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 ring-1 ring-amber-200 sm:ml-2 sm:px-2">
                                   Partial
                                 </span>
                               )}
@@ -401,20 +401,17 @@ export default function NewIssuePage() {
                                   value={issuePcs || ''}
                                   onChange={(e) => updateIssuePcs(row.inward_id, e.target.value, row.balance_pcs)}
                                   onClick={(e) => e.stopPropagation()}
-                                  className="ml-auto h-8 w-20 font-mono text-sm"
+                                  className="ml-auto h-8 w-16 max-w-full font-mono text-sm"
                                 />
                               ) : (
                                 <span className="text-muted-foreground">—</span>
                               )}
                             </td>
-                            <td
-                              className="cursor-pointer text-right font-mono text-sm font-semibold"
-                              onClick={() => toggleRow(row)}
-                            >
+                            <td className="hidden sm:table-cell cursor-pointer text-right font-mono text-sm font-semibold" onClick={() => toggleRow(row)}>
                               {balanceGross}
                             </td>
                             <td
-                              className="cursor-pointer font-mono text-xs text-muted-foreground"
+                              className="hidden md:table-cell cell-clip cursor-pointer font-mono text-xs text-muted-foreground"
                               onClick={() => toggleRow(row)}
                             >
                               {row.invoice_no}

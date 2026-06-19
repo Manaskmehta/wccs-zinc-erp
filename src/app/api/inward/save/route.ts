@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { appendRows } from '@/lib/sheets';
 import { apiErrorResponse } from '@/lib/api-error';
-import { INWARD_LOCATIONS, INWARD_MAKES, INGOT_BATCH_PCS, validateBundleWeights } from '@/lib/inward';
+import { INWARD_IMPORT_LOCATIONS, INWARD_MAKES, INGOT_BATCH_PCS, validateBundleWeights } from '@/lib/inward';
 import { v4 as uuidv4 } from 'uuid';
-import { InwardLocation, InwardMake, PackingSlipRow } from '@/types';
+import { InwardImportLocation, InwardMake, PackingSlipRow } from '@/types';
 
 export async function POST(req: NextRequest) {
   try {
@@ -13,7 +13,7 @@ export async function POST(req: NextRequest) {
       invoice_no: string;
       invoice_date: string;
       make: InwardMake;
-      inward_location: InwardLocation;
+      inward_location: InwardImportLocation;
       rows: PackingSlipRow[];
     };
 
@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Invalid make' }, { status: 400 });
     }
 
-    if (!INWARD_LOCATIONS.includes(inward_location)) {
+    if (!INWARD_IMPORT_LOCATIONS.includes(inward_location)) {
       return NextResponse.json({ error: 'Invalid inward location' }, { status: 400 });
     }
 

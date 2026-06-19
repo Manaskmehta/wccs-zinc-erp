@@ -90,7 +90,7 @@ export default function IssuePage() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 min-w-0 overflow-x-hidden">
       <PageHeader
         title="All Issues"
         description="History of bundles issued to plants, grouped by shift and time."
@@ -125,13 +125,13 @@ export default function IssuePage() {
             <table>
               <thead>
                 <tr>
-                  <th className="w-10" />
+                  <th className="w-8 shrink-0 sm:w-10" />
                   <th>Shift</th>
-                  <th>Time</th>
-                  <th>Date</th>
-                  <th>Plant</th>
+                  <th className="hidden sm:table-cell">Time</th>
+                  <th className="hidden md:table-cell">Date</th>
+                  <th className="cell-clip">Plant</th>
                   <th className="text-right">Pcs</th>
-                  <th className="text-right">Gross (kg)</th>
+                  <th className="hidden sm:table-cell text-right">Gross (kg)</th>
                 </tr>
               </thead>
               <tbody>
@@ -145,46 +145,47 @@ export default function IssuePage() {
                           {isOpen ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
                         </td>
                         <td className="font-medium">{g.shift}</td>
-                        <td className="text-muted-foreground">{formatIssueTime(g.time)}</td>
-                        <td className="text-muted-foreground">{formatDate(g.issue_date)}</td>
-                        <td className="font-medium">{plantMap[g.plant_id] ?? g.plant_id}</td>
+                        <td className="hidden sm:table-cell text-muted-foreground">{formatIssueTime(g.time)}</td>
+                        <td className="hidden md:table-cell text-muted-foreground">{formatDate(g.issue_date)}</td>
+                        <td className="cell-clip font-medium">{plantMap[g.plant_id] ?? g.plant_id}</td>
                         <td className="text-right">
                           <span className="inline-flex min-w-[2rem] justify-center rounded-full bg-muted px-2.5 py-0.5 text-xs font-bold">
                             {g.totalPcs}
                           </span>
                         </td>
-                        <td className="text-right font-mono text-sm font-semibold">{g.totalGross}</td>
+                        <td className="hidden sm:table-cell text-right font-mono text-sm font-semibold">{g.totalGross}</td>
                       </tr>
                       {isOpen && (
                         <tr>
                           <td colSpan={7} className="bg-muted p-0">
-                            <div className="overflow-x-auto border-t border-border/40 px-2 py-3 sm:px-4">
-                              <table className="w-full min-w-[520px] text-sm">
+                            <div className="nested-table-wrap">
+                              <table>
                                 <thead>
                                   <tr className="text-xs uppercase tracking-wider text-muted-foreground">
                                     <th className="pb-2 text-left font-semibold">Bundle No.</th>
                                     <th className="pb-2 text-right font-semibold">Issued Pcs</th>
                                     <th className="pb-2 text-right font-semibold">Gross (kg)</th>
-                                    <th className="pb-2 text-right font-semibold">Actions</th>
+                                    <th className="pb-2 w-[4.5rem] text-right font-semibold sm:w-auto">Actions</th>
                                   </tr>
                                 </thead>
                                 <tbody>
                                   {g.rows.map((row) => (
                                     <tr key={row.issue_id} className="border-t border-border/30">
-                                      <td className="py-2.5 font-medium">{row.ingot_batch_no}</td>
+                                      <td className="cell-clip py-2.5 font-medium">{row.ingot_batch_no}</td>
                                       <td className="py-2.5 text-right font-mono text-xs">{row.issued_pcs}</td>
                                       <td className="py-2.5 text-right font-mono text-xs">{row.gross_qty_kg}</td>
                                       <td className="py-2.5 text-right">
                                         <Button
                                           variant="destructive"
                                           size="xs"
+                                          className="px-2"
                                           onClick={(e) => {
                                             e.stopPropagation();
                                             setDeleteTarget(row);
                                           }}
                                         >
                                           <Trash2 className="size-3" />
-                                          Delete
+                                          <span className="hidden sm:inline">Delete</span>
                                         </Button>
                                       </td>
                                     </tr>

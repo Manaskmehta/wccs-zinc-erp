@@ -61,7 +61,7 @@ export default function StockPage() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 min-w-0 overflow-x-hidden">
       <PageHeader
         title="Live Stock"
         description="Real-time view of available bundle balance (partial stock included), grouped by batch."
@@ -120,7 +120,7 @@ export default function StockPage() {
                         <td className="text-muted-foreground">
                           {isOpen ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
                         </td>
-                        <td className="font-mono text-sm font-semibold">{g.batch_no}</td>
+                        <td className="cell-clip font-mono text-sm font-semibold">{g.batch_no}</td>
                         <td className="text-right">
                           <span className="inline-flex min-w-[2rem] justify-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
                             {g.count}
@@ -142,8 +142,8 @@ export default function StockPage() {
                       {isOpen && (
                         <tr>
                           <td colSpan={5} className="bg-muted p-0">
-                            <div className="overflow-x-auto border-t border-border/40 px-2 py-3 sm:px-4">
-                              <table className="w-full min-w-[480px] text-sm">
+                            <div className="nested-table-wrap">
+                              <table>
                                 <thead>
                                   <tr className="text-xs uppercase tracking-wider text-muted-foreground">
                                     <th className="pb-2 text-left font-semibold">Invoice</th>
@@ -155,8 +155,8 @@ export default function StockPage() {
                                 <tbody>
                                   {g.rows.map((r) => (
                                     <tr key={r.inward_id} className="border-t border-border/30">
-                                      <td className="py-2.5 font-mono text-xs text-muted-foreground">{r.invoice_no}</td>
-                                      <td className="py-2.5 font-medium">
+                                      <td className="cell-clip py-2.5 font-mono text-xs text-muted-foreground">{r.invoice_no}</td>
+                                      <td className="cell-clip py-2.5 font-medium">
                                         {r.ingot_batch_no}
                                         {r.balance_pcs < r.total_pcs && (
                                           <span className="ml-1.5 text-[10px] font-semibold text-amber-600">partial</span>

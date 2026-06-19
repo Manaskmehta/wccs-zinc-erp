@@ -12,8 +12,8 @@ import { PageHeader } from '@/components/ui/page-header';
 import { SectionCard } from '@/components/ui/section-card';
 import { StepProgress } from '@/components/ui/step-progress';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { INWARD_LOCATION_ITEMS, INWARD_MAKES, isValidBundleGrossWeight, validateBundleWeights, BUNDLE_GROSS_WEIGHT_MIN_KG, BUNDLE_GROSS_WEIGHT_MAX_KG } from '@/lib/inward';
-import { PackingSlipRow, Vendor, InwardLocation, InwardMake } from '@/types';
+import { INWARD_IMPORT_LOCATION_ITEMS, INWARD_MAKES, isValidBundleGrossWeight, validateBundleWeights, BUNDLE_GROSS_WEIGHT_MIN_KG, BUNDLE_GROSS_WEIGHT_MAX_KG } from '@/lib/inward';
+import { PackingSlipRow, Vendor, InwardImportLocation, InwardMake } from '@/types';
 import { sumGrossKg, todayDisplayDate, isValidDisplayDate } from '@/lib/format';
 import { DatePicker } from '@/components/ui/date-picker';
 import { cn } from '@/lib/utils';
@@ -33,7 +33,7 @@ export default function NewInwardPage() {
 
   const [vendorId, setVendorId] = useState('');
   const [make, setMake] = useState<InwardMake | ''>('');
-  const [inwardLocation, setInwardLocation] = useState<InwardLocation | ''>('');
+  const [inwardLocation, setInwardLocation] = useState<InwardImportLocation | ''>('');
   const [invoiceNo, setInvoiceNo] = useState('');
   const [invoiceDate, setInvoiceDate] = useState(todayDisplayDate());
   const [rows, setRows] = useState<PackingSlipRow[] | null>(null);
@@ -152,7 +152,7 @@ export default function NewInwardPage() {
   const weightValidationError = rows?.length ? validateBundleWeights(rows) : null;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 min-w-0 overflow-x-hidden">
       <PageHeader
         title="New Inward"
         description="Import a vendor packing slip, preview bundle rows, and add them to live stock."
@@ -167,7 +167,7 @@ export default function NewInwardPage() {
       </div>
 
       <SectionCard title="Step 1 — Invoice Details" description="Vendor, make, location, and invoice reference">
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 [&>*]:min-w-0">
           <div className="space-y-2">
             <Label>Vendor *</Label>
             <Select
@@ -212,14 +212,14 @@ export default function NewInwardPage() {
             <Label>Inward Location *</Label>
             <Select
               value={inwardLocation}
-              onValueChange={(v) => setInwardLocation((v as InwardLocation) ?? '')}
-              items={INWARD_LOCATION_ITEMS}
+              onValueChange={(v) => setInwardLocation((v as InwardImportLocation) ?? '')}
+              items={INWARD_IMPORT_LOCATION_ITEMS}
             >
               <SelectTrigger className="h-10 w-full">
                 <SelectValue placeholder="Select location" />
               </SelectTrigger>
               <SelectContent>
-                {INWARD_LOCATION_ITEMS.map((loc) => (
+                {INWARD_IMPORT_LOCATION_ITEMS.map((loc) => (
                   <SelectItem key={loc.value} value={loc.value}>
                     {loc.label}
                   </SelectItem>
@@ -269,9 +269,10 @@ export default function NewInwardPage() {
               </div>
               <p className="mb-1 text-base font-semibold text-foreground">Drop your packing slip here</p>
               <p className="mb-5 text-sm text-muted-foreground">
-                Supports .xlsx — Sr. No., Batch, Bundle Number, Net & Gross Qty (kg)
+                Supports .xlsx — Sr. No., Batch No., Bundle No., Net Quantity (MT or kg)
                 <span className="mt-1 block text-xs">
-                  Gross weight per bundle must be {BUNDLE_GROSS_WEIGHT_MIN_KG}–{BUNDLE_GROSS_WEIGHT_MAX_KG} kg
+                  Gross Qty is optional; when omitted, Net Quantity is used. Values under 100 are treated as MT.
+                  Gross weight per bundle must be {BUNDLE_GROSS_WEIGHT_MIN_KG}–{BUNDLE_GROSS_WEIGHT_MAX_KG} kg.
                 </span>
               </p>
               <label className={cn(buttonVariants({ variant: 'outline' }), 'inline-flex cursor-pointer items-center shadow-sm')}>
@@ -296,14 +297,14 @@ export default function NewInwardPage() {
             </div>
           }
         >
-          <div className="max-h-[420px] overflow-auto">
+          <div className="max-h-[420px] overflow-y-auto overflow-x-hidden">
             <div className="data-table-wrap rounded-none border-0 border-b">
               <table>
                 <thead>
                   <tr>
                     <th>Sr.</th>
-                    <th>Batch No.</th>
-                    <th>Bundle No.</th>
+                    <th className="cell-clip">Batch No.</th>
+                    <th className="cell-clip">Bundle No.</th>
                     <th className="text-right">Net (kg)</th>
                     <th className="text-right">Gross (kg)</th>
                   </tr>
@@ -314,8 +315,8 @@ export default function NewInwardPage() {
                     return (
                     <tr key={i} className={cn(!validWeight && 'bg-destructive/5')}>
                       <td className="text-muted-foreground">{row.sr_no}</td>
-                      <td className="font-mono text-xs">{row.batch_no}</td>
-                      <td className="font-medium">{row.ingot_batch_no}</td>
+                      <td className="cell-clip font-mono text-xs">{row.batch_no}</td>
+                      <td className="cell-clip font-medium">{row.ingot_batch_no}</td>
                       <td className="text-right font-mono text-xs">{row.net_qty_kg}</td>
                       <td className={cn('text-right font-mono text-xs font-semibold', !validWeight && 'text-destructive')}>
                         {row.gross_qty_kg}

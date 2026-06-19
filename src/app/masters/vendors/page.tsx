@@ -103,22 +103,22 @@ export default function VendorsPage() {
           />
         ) : (
           <div className="data-table-wrap rounded-none border-0 border-t">
-            <table className="min-w-[560px]">
+            <table>
               <thead>
                 <tr>
-                  <th>Vendor Name</th>
-                  <th>GST No.</th>
-                  <th>Contact</th>
-                  <th>Added On</th>
+                  <th className="cell-clip">Vendor Name</th>
+                  <th className="hidden sm:table-cell">GST No.</th>
+                  <th className="hidden md:table-cell cell-clip">Contact</th>
+                  <th className="hidden lg:table-cell">Added On</th>
                 </tr>
               </thead>
               <tbody>
                 {vendors.map((v) => (
                   <tr key={v.vendor_id}>
-                    <td className="font-semibold text-foreground">{v.vendor_name}</td>
-                    <td className="font-mono text-xs text-muted-foreground">{v.gst_no || '—'}</td>
-                    <td className="text-muted-foreground">{v.contact || '—'}</td>
-                    <td className="text-muted-foreground">{formatDate(v.created_at)}</td>
+                    <td className="cell-clip font-semibold text-foreground">{v.vendor_name}</td>
+                    <td className="hidden sm:table-cell font-mono text-xs text-muted-foreground">{v.gst_no || '—'}</td>
+                    <td className="hidden md:table-cell cell-clip text-muted-foreground">{v.contact || '—'}</td>
+                    <td className="hidden lg:table-cell text-muted-foreground">{formatDate(v.created_at)}</td>
                   </tr>
                 ))}
               </tbody>

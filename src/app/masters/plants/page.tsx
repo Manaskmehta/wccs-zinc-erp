@@ -60,7 +60,7 @@ export default function PlantsPage() {
 
       <SectionCard title="Add Plant" description="Register a new plant">
         <form onSubmit={handleSubmit} className="flex flex-wrap items-end gap-4">
-          <div className="min-w-[280px] flex-1 space-y-2">
+          <div className="min-w-[0] flex-1 space-y-2">
             <Label htmlFor="plant_name">Plant Name *</Label>
             <Input
               id="plant_name"
@@ -90,15 +90,15 @@ export default function PlantsPage() {
             <table>
               <thead>
                 <tr>
-                  <th>Plant Name</th>
-                  <th>Added On</th>
+                  <th className="cell-clip">Plant Name</th>
+                  <th className="hidden sm:table-cell">Added On</th>
                 </tr>
               </thead>
               <tbody>
                 {plants.map((p) => (
                   <tr key={p.plant_id}>
-                    <td className="font-semibold text-foreground">{p.plant_name}</td>
-                    <td className="text-muted-foreground">{formatDate(p.created_at)}</td>
+                    <td className="cell-clip font-semibold text-foreground">{p.plant_name}</td>
+                    <td className="hidden sm:table-cell text-muted-foreground">{formatDate(p.created_at)}</td>
                   </tr>
                 ))}
               </tbody>

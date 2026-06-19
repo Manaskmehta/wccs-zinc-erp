@@ -47,11 +47,15 @@
   }
 
   body {
-    @apply bg-background text-foreground antialiased;
+    @apply overflow-x-hidden bg-background text-foreground antialiased;
   }
 
   h1, h2, h3 {
     @apply tracking-tight;
+  }
+
+  html {
+    @apply overflow-x-hidden;
   }
 }
 
@@ -87,12 +91,11 @@
   }
 
   .data-table-wrap {
-    @apply overflow-x-auto rounded-lg border bg-card;
-    -webkit-overflow-scrolling: touch;
+    @apply overflow-x-hidden rounded-lg border bg-card;
   }
 
   .data-table-wrap table {
-    @apply w-full min-w-[640px];
+    @apply w-full table-fixed;
   }
 
   .data-table-wrap thead {
@@ -101,15 +104,31 @@
   }
 
   .data-table-wrap th {
-    @apply h-10 whitespace-nowrap px-3 text-left text-[10px] font-semibold uppercase tracking-wider text-muted-foreground sm:h-11 sm:px-4 sm:text-xs;
+    @apply h-10 px-2 text-left text-[10px] font-semibold uppercase tracking-wider text-muted-foreground sm:h-11 sm:px-3 sm:text-xs;
   }
 
   .data-table-wrap td {
-    @apply whitespace-nowrap px-3 py-3 text-sm sm:px-4 sm:py-3.5;
+    @apply px-2 py-3 text-sm sm:px-3 sm:py-3.5;
   }
 
-  .data-table-wrap--compact table {
-    @apply min-w-[480px];
+  .data-table-wrap .cell-clip {
+    @apply max-w-0 truncate;
+  }
+
+  .data-table-wrap .cell-wrap {
+    @apply whitespace-normal break-words;
+  }
+
+  .nested-table-wrap {
+    @apply overflow-x-hidden border-t border-border px-2 py-3 sm:px-4;
+  }
+
+  .nested-table-wrap table {
+    @apply w-full table-fixed text-sm;
+  }
+
+  .nested-table-wrap .cell-clip {
+    @apply max-w-0 truncate;
   }
 
   .data-table-wrap tbody tr {

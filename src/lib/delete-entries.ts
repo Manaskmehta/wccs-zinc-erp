@@ -188,6 +188,81 @@ export async function deleteIssueEntry(
   };
 }
 
+export interface DeleteInwardInvoiceResult {
+  invoice_no: string;
+  vendor_id: string;
+  deleted_count: number;
+  total_pcs: number;
+}
+
+export async function deleteInwardInvoiceGroup(
+  invoiceNo: string,
+  vendorId: string,
+  deletedReason = ''
+): Promise<DeleteInwardInvoiceResult> {
+  const trimmedInvoice = invoiceNo?.trim();
+  const trimmedVendor = vendorId?.trim();
+  if (!trimmedInvoice || !trimmedVendor) {
+    throw new DeleteValidationError('invoice_no and vendor_id are required');
+  }
+
+  const inwardRows = await readSheet('inward_stock');
+  const matchingRows = inwardRows.filter((row) => {
+    const inward = rowToCanonicalInward(row);
+    return inward.invoice_no === trimmedInvoice && inward.vendor_id === trimmedVendor;
+  });
+
+  if (matchingRows.length === 0) {
+    throw new DeleteValidationError(`No inward entries found for invoice ${trimmedInvoice}`);
+  }
+
+  const issueRows = await readSheet('issues');
+  const activeIssues = issueRows.filter((row) => row[0]).map((row) => rowToCanonicalIssue(row));
+
+  const validationErrors: string[] = [];
+  for (const row of matchingRows) {
+    const inward = rowToInward(row);
+    const linkedIssues = activeIssues.filter((issue) => issue.inward_id === inward.inward_id);
+    if (linkedIssues.length > 0) {
+      validationErrors.push(
+        `Bundle ${inward.ingot_batch_no} has ${linkedIssues.length} active issue(s)`
+      );
+      continue;
+    }
+    try {
+      assertInwardBalanceConsistent(inward, activeIssues);
+    } catch (err) {
+      if (err instanceof DeleteValidationError) validationErrors.push(err.message);
+      continue;
+    }
+    if (inward.balance_pcs !== inward.total_pcs) {
+      validationErrors.push(
+        `Bundle ${inward.ingot_batch_no} is partially issued (${inward.balance_pcs}/${inward.total_pcs} pcs remaining)`
+      );
+    }
+  }
+
+  if (validationErrors.length > 0) {
+    throw new DeleteValidationError(
+      `Cannot delete inward for invoice ${trimmedInvoice}: ${validationErrors.join('; ')}`
+    );
+  }
+
+  let totalPcs = 0;
+  for (const row of matchingRows) {
+    const inward = rowToInward(row);
+    totalPcs += inward.total_pcs;
+    await deleteInwardEntry(inward.inward_id, deletedReason);
+  }
+
+  return {
+    invoice_no: trimmedInvoice,
+    vendor_id: trimmedVendor,
+    deleted_count: matchingRows.length,
+    total_pcs: totalPcs,
+  };
+}
+
 export interface DeleteInwardResult {
   inward_id: string;
   ingot_batch_no: string;

@@ -13,7 +13,8 @@ export interface Plant {
 }
 
 export type InwardMake = 'hzl' | 'kz' | 'yp';
-export type InwardLocation = 'rm-yard' | '13m' | '4m' | '9';
+export type InwardImportLocation = '13m' | '9';
+export type InwardLocation = InwardImportLocation | 'rm-yard' | '4m';
 
 export interface InwardStock {
   inward_id: string;

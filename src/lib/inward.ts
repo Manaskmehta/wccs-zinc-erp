@@ -1,4 +1,4 @@
-import { InwardLocation, InwardMake, InwardStock } from '@/types';
+import { InwardImportLocation, InwardLocation, InwardMake, InwardStock } from '@/types';
 import { rowToCanonicalInward } from '@/lib/sheet-schema';
 import { isNumericWeight, parseNumericWeight, formatWeightKg } from '@/lib/format';
 
@@ -6,13 +6,13 @@ export { INGOT_BATCH_PCS } from '@/lib/sheet-schema';
 
 export const INWARD_MAKES: InwardMake[] = ['hzl', 'kz', 'yp'];
 
-export const INWARD_LOCATIONS: InwardLocation[] = ['rm-yard', '13m', '4m', '9'];
+export const INWARD_LOCATIONS: InwardLocation[] = ['13m', '9', 'rm-yard', '4m'];
 
-export const INWARD_LOCATION_ITEMS: { value: InwardLocation; label: string }[] = [
-  { value: 'rm-yard', label: 'RM Yard' },
-  { value: '13m', label: '13 m' },
-  { value: '4m', label: '4 m' },
-  { value: '9', label: '9' },
+export const INWARD_IMPORT_LOCATIONS: InwardImportLocation[] = ['13m', '9'];
+
+export const INWARD_IMPORT_LOCATION_ITEMS: { value: InwardImportLocation; label: string }[] = [
+  { value: '13m', label: '13 mtr' },
+  { value: '9', label: '9 mtr' },
 ];
 
 export function rowToInward(row: string[]): InwardStock {

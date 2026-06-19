@@ -16,6 +16,16 @@ function parseWeightKg(raw: string): string | null {
   return formatWeightKg(kg);
 }
 
+function readCell(row: Record<string, unknown>, keys: string[]): string {
+  for (const key of keys) {
+    const value = row[key];
+    if (value !== undefined && value !== null && String(value).trim() !== '') {
+      return String(value).trim();
+    }
+  }
+  return '';
+}
+
 export function parsePackingSlip(buffer: Buffer): ParsedPackingSlipRow[] {
   const workbook = XLSX.read(buffer, { type: 'buffer' });
   const sheetName = workbook.SheetNames[0];
@@ -25,39 +35,38 @@ export function parsePackingSlip(buffer: Buffer): ParsedPackingSlipRow[] {
   const rows: ParsedPackingSlipRow[] = [];
 
   for (const row of jsonData) {
-    const srNo = String(row['Sr. No.'] ?? row['Sr No'] ?? row['sr_no'] ?? '').trim();
-    const batchNo = String(row['Batch No.'] ?? row['Batch No'] ?? row['batch_no'] ?? '').trim();
-    const bundleNo = String(
-      row['Bundle No.'] ??
-        row['Bundle No'] ??
-        row['Bundle Number'] ??
-        row['Ingot Batch'] ??
-        row['Ingot Batch No'] ??
-        row['ingot_batch_no'] ??
-        ''
-    ).trim();
-    const netRaw = String(
-      row['Net Quantity (kg)'] ??
-        row['Net Qty (kg)'] ??
-        row['Net Quantity'] ??
-        row['Net Qty'] ??
-        row['net_qty_kg'] ??
-        ''
-    ).trim();
-    const grossRaw = String(
-      row['Gross Quantity (kg)'] ??
-        row['Gross Qty (kg)'] ??
-        row['Gross Quantity'] ??
-        row['Gross Qty'] ??
-        row['gross_qty_kg'] ??
-        ''
-    ).trim();
+    const srNo = readCell(row, ['Sr. No.', 'Sr No', 'sr_no']);
+    const batchNo = readCell(row, ['Batch No.', 'Batch No', 'batch_no']);
+    const bundleNo = readCell(row, [
+      'Bundle No.',
+      'Bundle No',
+      'Bundle Number',
+      'Ingot Batch',
+      'Ingot Batch No',
+      'ingot_batch_no',
+    ]);
+    const netRaw = readCell(row, [
+      'Net Quantity (kg)',
+      'Net Qty (kg)',
+      'Net Quantity',
+      'Net Qty',
+      'net_qty_kg',
+    ]);
+    const grossRaw = readCell(row, [
+      'Gross Quantity (kg)',
+      'Gross Qty (kg)',
+      'Gross Quantity',
+      'Gross Qty',
+      'gross_qty_kg',
+    ]);
 
-    if (!bundleNo || bundleNo.toLowerCase() === 'to be confirmed' || !batchNo) continue;
+    if (!batchNo || !bundleNo || bundleNo.toLowerCase() === 'to be confirmed') continue;
 
     const netKg = parseWeightKg(netRaw);
-    const grossKg = parseWeightKg(grossRaw);
-    if (netKg === null || grossKg === null) continue;
+    if (netKg === null) continue;
+
+    const grossKg = grossRaw ? parseWeightKg(grossRaw) : netKg;
+    if (grossKg === null) continue;
 
     rows.push({
       sr_no: srNo,

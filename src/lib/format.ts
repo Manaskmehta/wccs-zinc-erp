@@ -128,9 +128,9 @@ export function formatMake(make: string): string {
 
 const INWARD_LOCATION_LABELS: Record<string, string> = {
   'rm-yard': 'RM Yard',
-  '13m': '13 m',
+  '13m': '13 mtr',
   '4m': '4 m',
-  '9': '9',
+  '9': '9 mtr',
 };
 
 export function formatInwardLocation(location: string): string {

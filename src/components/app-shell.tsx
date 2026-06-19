@@ -26,7 +26,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [mobileOpen]);
 
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-screen overflow-x-hidden">
       {/* Mobile overlay */}
       <button
         type="button"
@@ -49,7 +49,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* Main column */}
-      <div className="app-canvas flex min-w-0 flex-1 flex-col lg:ml-[260px]">
+      <div className="app-canvas flex min-w-0 flex-1 flex-col overflow-x-hidden lg:ml-[260px]">
         {/* Mobile top bar */}
         <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-border/60 bg-card/90 px-4 py-3 backdrop-blur-md lg:hidden">
           <button
@@ -67,7 +67,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="relative mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-10">
+        <main className="relative mx-auto w-full min-w-0 max-w-7xl flex-1 overflow-x-hidden px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-10">
           {children}
         </main>
       </div>
