@@ -21,6 +21,13 @@ interface BatchGroup {
   rows: InwardStock[];
   count: number;
   totalGross: string;
+  make: string;
+}
+
+function groupMake(rows: InwardStock[]): string {
+  const makes = Array.from(new Set(rows.map((r) => r.make).filter(Boolean)));
+  if (makes.length === 0) return '—';
+  return makes.map((m) => m.toUpperCase()).join(', ');
 }
 
 function groupByBatch(stock: InwardStock[]): BatchGroup[] {
@@ -34,6 +41,7 @@ function groupByBatch(stock: InwardStock[]): BatchGroup[] {
     rows,
     count: rows.length,
     totalGross: sumGrossKg(rows),
+    make: groupMake(rows),
   }));
 }
 
@@ -106,6 +114,7 @@ export default function StockPage() {
                 <tr>
                   <th className="w-10" />
                   <th>Batch No.</th>
+                  <th>Make</th>
                   <th className="text-right">Bundles</th>
                   <th className="text-right">Balance Pcs</th>
                   <th className="text-right">Balance Gross (kg)</th>
@@ -121,6 +130,7 @@ export default function StockPage() {
                           {isOpen ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
                         </td>
                         <td className="cell-clip font-mono text-sm font-semibold">{g.batch_no}</td>
+                        <td className="text-xs font-medium uppercase text-muted-foreground">{g.make}</td>
                         <td className="text-right">
                           <span className="inline-flex min-w-[2rem] justify-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
                             {g.count}
@@ -141,13 +151,14 @@ export default function StockPage() {
                       </tr>
                       {isOpen && (
                         <tr>
-                          <td colSpan={5} className="bg-muted p-0">
+                          <td colSpan={6} className="bg-muted p-0">
                             <div className="nested-table-wrap">
                               <table>
                                 <thead>
                                   <tr className="text-xs uppercase tracking-wider text-muted-foreground">
                                     <th className="pb-2 text-left font-semibold">Invoice</th>
                                     <th className="pb-2 text-left font-semibold">Bundle No.</th>
+                                    <th className="pb-2 text-left font-semibold">Make</th>
                                     <th className="pb-2 text-right font-semibold">Balance Pcs</th>
                                     <th className="pb-2 text-right font-semibold">Balance Gross (kg)</th>
                                   </tr>
@@ -162,6 +173,7 @@ export default function StockPage() {
                                           <span className="ml-1.5 text-[10px] font-semibold text-amber-600">partial</span>
                                         )}
                                       </td>
+                                      <td className="py-2.5 text-xs font-medium uppercase text-muted-foreground">{r.make || '—'}</td>
                                       <td className="py-2.5 text-right font-mono text-xs">
                                         {r.balance_pcs} / {r.total_pcs}
                                       </td>

@@ -11,10 +11,10 @@ import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/ui/page-header';
 import { SectionCard } from '@/components/ui/section-card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plant, InwardStock, IssueShift, IssueTime } from '@/types';
+import { Plant, InwardStock, IssueShift, IssueTime, InwardMake } from '@/types';
 import { calcPartialWeightKg, todayDisplayDate } from '@/lib/format';
 import { DatePicker } from '@/components/ui/date-picker';
-import { INGOT_BATCH_PCS } from '@/lib/inward';
+import { INGOT_BATCH_PCS, INWARD_MAKES } from '@/lib/inward';
 import { StickyActionBar } from '@/components/ui/sticky-action-bar';
 import { cn } from '@/lib/utils';
 
@@ -29,10 +29,17 @@ const TIMES: { value: IssueTime; label: string }[] = [
 
 type IssueSelection = { inward_id: string; issued_pcs: number };
 
-function filterStock(rows: InwardStock[], ingot: string, gross: string): InwardStock[] {
+function filterStock(
+  rows: InwardStock[],
+  ingot: string,
+  gross: string,
+  make: InwardMake | '',
+  batch: string
+): InwardStock[] {
   let result = rows;
   const ingotFilter = ingot.trim().toLowerCase();
   const grossFilter = gross.trim();
+  const batchFilter = batch.trim().toLowerCase();
 
   if (ingotFilter) {
     result = result.filter((r) => r.ingot_batch_no.toLowerCase().includes(ingotFilter));
@@ -43,6 +50,12 @@ function filterStock(rows: InwardStock[], ingot: string, gross: string): InwardS
         r.gross_qty_kg.includes(grossFilter) ||
         calcPartialWeightKg(r.gross_qty_kg, r.balance_pcs, r.total_pcs).includes(grossFilter)
     );
+  }
+  if (make) {
+    result = result.filter((r) => r.make === make);
+  }
+  if (batchFilter) {
+    result = result.filter((r) => r.batch_no.toLowerCase().includes(batchFilter));
   }
 
   return result;
@@ -60,6 +73,8 @@ export default function NewIssuePage() {
 
   const [filterIngot, setFilterIngot] = useState('');
   const [filterGross, setFilterGross] = useState('');
+  const [filterMake, setFilterMake] = useState<InwardMake | ''>('');
+  const [filterBatch, setFilterBatch] = useState('');
   const [selections, setSelections] = useState<Record<string, number>>({});
   const [confirming, setConfirming] = useState(false);
 
@@ -71,6 +86,10 @@ export default function NewIssuePage() {
     [plants]
   );
   const shiftItems = useMemo(() => SHIFTS.map((s) => ({ value: s, label: s })), []);
+  const makeItems = useMemo(
+    () => INWARD_MAKES.map((m) => ({ value: m, label: m.toUpperCase() })),
+    []
+  );
 
   const allStockMap = useMemo(
     () => Object.fromEntries(allStock.map((r) => [r.inward_id, r])),
@@ -78,9 +97,9 @@ export default function NewIssuePage() {
   );
 
   const filteredStock = useMemo(() => {
-    const filtered = filterStock(allStock, filterIngot, filterGross);
+    const filtered = filterStock(allStock, filterIngot, filterGross, filterMake, filterBatch);
     return [...filtered].sort((a, b) => a.ingot_batch_no.localeCompare(b.ingot_batch_no));
-  }, [allStock, filterIngot, filterGross]);
+  }, [allStock, filterIngot, filterGross, filterMake, filterBatch]);
 
   const selectedEntries: IssueSelection[] = Object.entries(selections).map(([inward_id, issued_pcs]) => ({
     inward_id,
@@ -97,7 +116,7 @@ export default function NewIssuePage() {
     .toFixed(4);
 
   const selectedPlantName = plants.find((p) => p.plant_id === plantId)?.plant_name;
-  const hasActiveFilters = Boolean(filterIngot.trim() || filterGross.trim());
+  const hasActiveFilters = Boolean(filterIngot.trim() || filterGross.trim() || filterMake || filterBatch.trim());
   const hiddenSelectedCount = selectedEntries.filter((s) => !filteredStock.some((r) => r.inward_id === s.inward_id)).length;
 
   const allVisibleSelected =
@@ -148,6 +167,8 @@ export default function NewIssuePage() {
   function clearFilters() {
     setFilterIngot('');
     setFilterGross('');
+    setFilterMake('');
+    setFilterBatch('');
   }
 
   async function handleConfirm() {
@@ -273,7 +294,7 @@ export default function NewIssuePage() {
         noPadding
       >
         <div className="border-b border-border/60 bg-muted/20 px-4 py-4 sm:px-6">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 sm:gap-4">
             <div className="space-y-2">
               <Label className="text-xs">Bundle No.</Label>
               <Input
@@ -282,6 +303,34 @@ export default function NewIssuePage() {
                 placeholder="Filter by bundle…"
                 className="h-9 font-mono text-sm"
               />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-xs">Batch No.</Label>
+              <Input
+                value={filterBatch}
+                onChange={(e) => setFilterBatch(e.target.value)}
+                placeholder="Filter by batch…"
+                className="h-9 font-mono text-sm"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-xs">Make</Label>
+              <Select
+                value={filterMake}
+                onValueChange={(v) => setFilterMake((v as InwardMake) ?? '')}
+                items={makeItems}
+              >
+                <SelectTrigger className="h-9 w-full">
+                  <SelectValue placeholder="All makes" />
+                </SelectTrigger>
+                <SelectContent>
+                  {INWARD_MAKES.map((m) => (
+                    <SelectItem key={m} value={m}>
+                      {m.toUpperCase()}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div className="space-y-2">
               <Label className="text-xs">Gross Weight (kg)</Label>
@@ -349,6 +398,8 @@ export default function NewIssuePage() {
                       <tr>
                         <th className="w-10" />
                         <th className="cell-clip">Bundle No.</th>
+                        <th className="hidden sm:table-cell cell-clip">Batch No.</th>
+                        <th className="hidden sm:table-cell">Make</th>
                         <th className="text-right">Balance Pcs</th>
                         <th className="text-right">Issue Pcs</th>
                         <th className="hidden sm:table-cell text-right">Balance Gross (kg)</th>
@@ -385,6 +436,18 @@ export default function NewIssuePage() {
                                   Partial
                                 </span>
                               )}
+                            </td>
+                            <td
+                              className="hidden sm:table-cell cell-clip cursor-pointer font-mono text-xs text-muted-foreground"
+                              onClick={() => toggleRow(row)}
+                            >
+                              {row.batch_no}
+                            </td>
+                            <td
+                              className="hidden sm:table-cell cursor-pointer text-xs font-medium uppercase text-muted-foreground"
+                              onClick={() => toggleRow(row)}
+                            >
+                              {row.make || '—'}
                             </td>
                             <td
                               className="cursor-pointer text-right font-mono text-sm"

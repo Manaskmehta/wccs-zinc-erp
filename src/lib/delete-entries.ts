@@ -12,7 +12,7 @@ import {
   restoreInwardAfterIssueDelete,
   setInwardBalanceAndStatus,
 } from '@/lib/sheets';
-import { rowToInward } from '@/lib/inward';
+import { InwardImportGroup, matchesInwardImportGroup, rowToInward } from '@/lib/inward';
 import { v4 as uuidv4 } from 'uuid';
 
 export class DeleteValidationError extends Error {
@@ -191,29 +191,31 @@ export async function deleteIssueEntry(
 export interface DeleteInwardInvoiceResult {
   invoice_no: string;
   vendor_id: string;
+  make: string;
+  inward_location: string;
   deleted_count: number;
   total_pcs: number;
 }
 
-export async function deleteInwardInvoiceGroup(
-  invoiceNo: string,
-  vendorId: string,
+export async function deleteInwardImportGroup(
+  group: InwardImportGroup,
   deletedReason = ''
 ): Promise<DeleteInwardInvoiceResult> {
-  const trimmedInvoice = invoiceNo?.trim();
-  const trimmedVendor = vendorId?.trim();
-  if (!trimmedInvoice || !trimmedVendor) {
-    throw new DeleteValidationError('invoice_no and vendor_id are required');
+  const trimmedInvoice = group.invoice_no?.trim();
+  const trimmedVendor = group.vendor_id?.trim();
+  if (!trimmedInvoice || !trimmedVendor || !group.make || !group.inward_location || !group.created_at) {
+    throw new DeleteValidationError('invoice_no, vendor_id, make, inward_location, and created_at are required');
   }
 
   const inwardRows = await readSheet('inward_stock');
-  const matchingRows = inwardRows.filter((row) => {
-    const inward = rowToCanonicalInward(row);
-    return inward.invoice_no === trimmedInvoice && inward.vendor_id === trimmedVendor;
-  });
+  const matchingRows = inwardRows.filter((row) =>
+    matchesInwardImportGroup(rowToInward(row), group)
+  );
 
   if (matchingRows.length === 0) {
-    throw new DeleteValidationError(`No inward entries found for invoice ${trimmedInvoice}`);
+    throw new DeleteValidationError(
+      `No inward entries found for invoice ${trimmedInvoice} (${group.make.toUpperCase()}, ${group.inward_location})`
+    );
   }
 
   const issueRows = await readSheet('issues');
@@ -258,6 +260,8 @@ export async function deleteInwardInvoiceGroup(
   return {
     invoice_no: trimmedInvoice,
     vendor_id: trimmedVendor,
+    make: group.make,
+    inward_location: group.inward_location,
     deleted_count: matchingRows.length,
     total_pcs: totalPcs,
   };

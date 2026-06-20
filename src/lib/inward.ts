@@ -15,6 +15,19 @@ export const INWARD_IMPORT_LOCATION_ITEMS: { value: InwardImportLocation; label:
   { value: '9', label: '9 mtr' },
 ];
 
+export type InwardImportGroup = Pick<
+  InwardStock,
+  'invoice_no' | 'vendor_id' | 'make' | 'inward_location' | 'created_at'
+>;
+
+export function inwardImportGroupKey(row: InwardImportGroup): string {
+  return `${row.invoice_no}::${row.vendor_id}::${row.make}::${row.inward_location}::${row.created_at}`;
+}
+
+export function matchesInwardImportGroup(row: InwardImportGroup, group: InwardImportGroup): boolean {
+  return inwardImportGroupKey(row) === inwardImportGroupKey(group);
+}
+
 export function rowToInward(row: string[]): InwardStock {
   const canonical = rowToCanonicalInward(row);
   const make = canonical.make?.toLowerCase();

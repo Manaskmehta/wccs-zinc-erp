@@ -12,18 +12,21 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { TableSkeleton } from '@/components/loading-skeleton';
 import { DeleteEntryDialog } from '@/components/delete-entry-dialog';
-import { formatDate, formatInwardLocation, formatMake, sumGrossKg, compareDateStrings } from '@/lib/format';
+import { formatDate, formatInwardLocation, formatMake, sumGrossKg } from '@/lib/format';
+import { inwardImportGroupKey } from '@/lib/inward';
 import { InwardStock, Vendor } from '@/types';
 import { cn } from '@/lib/utils';
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json());
 
 interface InvoiceGroup {
+  groupKey: string;
   invoice_no: string;
   vendor_id: string;
   invoice_date: string;
   make: string;
   inward_location: string;
+  created_at: string;
   rows: InwardStock[];
   totalIngots: number;
   totalGross: string;
@@ -31,21 +34,23 @@ interface InvoiceGroup {
   issued: number;
 }
 
-function groupByInvoice(rows: InwardStock[]): InvoiceGroup[] {
+function groupByImport(rows: InwardStock[]): InvoiceGroup[] {
   const map = new Map<string, InwardStock[]>();
   for (const row of rows) {
-    const key = `${row.invoice_no}::${row.vendor_id}`;
+    const key = inwardImportGroupKey(row);
     if (!map.has(key)) map.set(key, []);
     map.get(key)!.push(row);
   }
-  return Array.from(map.values()).map((groupRows) => {
+  return Array.from(map.entries()).map(([groupKey, groupRows]) => {
     const first = groupRows[0];
     return {
+      groupKey,
       invoice_no: first.invoice_no,
       vendor_id: first.vendor_id,
       invoice_date: first.invoice_date,
       make: first.make,
       inward_location: first.inward_location,
+      created_at: first.created_at,
       rows: groupRows,
       totalIngots: groupRows.length,
       totalGross: sumGrossKg(groupRows),
@@ -65,9 +70,7 @@ export default function InwardPage() {
   const vendors: Vendor[] = vendorData?.vendors ?? [];
   const vendorMap = Object.fromEntries(vendors.map((v) => [v.vendor_id, v.vendor_name]));
 
-  const groups = groupByInvoice(inward).sort(
-    (a, b) => compareDateStrings(a.invoice_date, b.invoice_date)
-  );
+  const groups = groupByImport(inward).sort((a, b) => b.created_at.localeCompare(a.created_at));
 
   function canDeleteInvoice(group: InvoiceGroup): boolean {
     return group.rows.every(
@@ -84,6 +87,9 @@ export default function InwardPage() {
       body: JSON.stringify({
         invoice_no: deleteTarget.invoice_no,
         vendor_id: deleteTarget.vendor_id,
+        make: deleteTarget.make,
+        inward_location: deleteTarget.inward_location,
+        created_at: deleteTarget.created_at,
         reason,
       }),
     });
@@ -144,7 +150,7 @@ export default function InwardPage() {
                 <tr>
                   <th className="w-8 shrink-0 sm:w-10" />
                   <th className="cell-clip">Invoice No.</th>
-                  <th className="hidden md:table-cell">Make</th>
+                  <th>Make</th>
                   <th className="hidden lg:table-cell">Location</th>
                   <th className="hidden sm:table-cell cell-clip">Vendor</th>
                   <th className="hidden md:table-cell">Date</th>
@@ -157,16 +163,15 @@ export default function InwardPage() {
               </thead>
               <tbody>
                 {groups.map((g) => {
-                  const key = `${g.invoice_no}::${g.vendor_id}`;
-                  const isOpen = expanded.has(key);
+                  const isOpen = expanded.has(g.groupKey);
                   return (
-                    <Fragment key={key}>
-                      <tr className="cursor-pointer" onClick={() => toggle(key)}>
+                    <Fragment key={g.groupKey}>
+                      <tr className="cursor-pointer" onClick={() => toggle(g.groupKey)}>
                         <td className="text-muted-foreground">
                           {isOpen ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
                         </td>
                         <td className="cell-clip font-mono text-sm font-semibold">{g.invoice_no}</td>
-                        <td className="hidden md:table-cell font-medium">{formatMake(g.make)}</td>
+                        <td className="font-medium">{formatMake(g.make)}</td>
                         <td className="hidden lg:table-cell font-medium">{formatInwardLocation(g.inward_location)}</td>
                         <td className="hidden sm:table-cell cell-clip">{vendorMap[g.vendor_id] ?? g.vendor_id}</td>
                         <td className="hidden md:table-cell text-muted-foreground">{formatDate(g.invoice_date)}</td>
@@ -215,6 +220,8 @@ export default function InwardPage() {
                                   <tr className="text-xs uppercase tracking-wider text-muted-foreground">
                                     <th className="pb-2 text-left font-semibold">Bundle No.</th>
                                     <th className="pb-2 text-left font-semibold">Batch No.</th>
+                                    <th className="pb-2 text-left font-semibold">Make</th>
+                                    <th className="hidden sm:table-cell pb-2 text-left font-semibold">Location</th>
                                     <th className="pb-2 text-right font-semibold">Net (kg)</th>
                                     <th className="pb-2 text-right font-semibold">Gross (kg)</th>
                                     <th className="pb-2 text-right font-semibold">Status</th>
@@ -225,6 +232,8 @@ export default function InwardPage() {
                                     <tr key={r.inward_id} className="border-t border-border/30">
                                       <td className="cell-clip py-2.5 font-medium">{r.ingot_batch_no}</td>
                                       <td className="cell-clip py-2.5 font-mono text-xs text-muted-foreground">{r.batch_no}</td>
+                                      <td className="py-2.5 font-medium">{formatMake(r.make)}</td>
+                                      <td className="hidden sm:table-cell py-2.5 font-medium">{formatInwardLocation(r.inward_location)}</td>
                                       <td className="py-2.5 text-right font-mono text-xs">{r.net_qty_kg}</td>
                                       <td className="py-2.5 text-right font-mono text-xs">{r.gross_qty_kg}</td>
                                       <td className="py-2.5 text-right">
@@ -256,8 +265,10 @@ export default function InwardPage() {
         description={
           deleteTarget
             ? `All ${deleteTarget.totalIngots} bundle${deleteTarget.totalIngots !== 1 ? 's' : ''} for invoice ` +
-              `${deleteTarget.invoice_no} (${deleteTarget.totalGross} kg) will be removed from stock. ` +
-              `Rows are archived in the deleted_entries sheet. Only fully unissued invoices can be deleted.`
+              `${deleteTarget.invoice_no} (${formatMake(deleteTarget.make)}, ` +
+              `${formatInwardLocation(deleteTarget.inward_location)}, ${deleteTarget.totalGross} kg) ` +
+              `will be removed from stock. Rows are archived in the deleted_entries sheet. ` +
+              `Only fully unissued imports can be deleted.`
             : ''
         }
         confirmLabel="Delete all"
