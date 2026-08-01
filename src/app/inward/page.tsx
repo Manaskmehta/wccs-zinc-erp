@@ -170,7 +170,7 @@ export default function InwardPage() {
                         <td className="text-muted-foreground">
                           {isOpen ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
                         </td>
-                        <td className="cell-clip font-mono text-sm font-semibold">{g.invoice_no}</td>
+                        <td className="cell-clip font-mono text-sm font-semibold" title={g.invoice_no}>{g.invoice_no}</td>
                         <td className="font-medium">{formatMake(g.make)}</td>
                         <td className="hidden lg:table-cell font-medium">{formatInwardLocation(g.inward_location)}</td>
                         <td className="hidden sm:table-cell cell-clip">{vendorMap[g.vendor_id] ?? g.vendor_id}</td>

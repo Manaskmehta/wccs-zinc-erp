@@ -3,13 +3,15 @@
 import { Fragment, useMemo, useState } from 'react';
 import useSWR from 'swr';
 import Link from 'next/link';
-import { ChevronDown, ChevronRight, Warehouse } from 'lucide-react';
+import * as XLSX from 'xlsx';
+import { toast } from 'sonner';
+import { ChevronDown, ChevronRight, Download, Warehouse } from 'lucide-react';
 import { PageHeader } from '@/components/ui/page-header';
 import { StatCard } from '@/components/ui/stat-card';
 import { SectionCard } from '@/components/ui/section-card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { StatCardSkeleton, TableSkeleton } from '@/components/loading-skeleton';
-import { buttonVariants } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { calcPartialWeightKg, sumGrossKg, formatWeightKg } from '@/lib/format';
 import { InwardStock } from '@/types';
 import { cn } from '@/lib/utils';
@@ -68,6 +70,35 @@ export default function StockPage() {
     });
   }
 
+  function handleDownloadExcel() {
+    if (stock.length === 0) {
+      toast.error('No live stock to export');
+      return;
+    }
+
+    const exportRows = stock.map((r) => ({
+      'Batch No.': r.batch_no,
+      'Invoice No.': r.invoice_no,
+      'Bundle No.': r.ingot_batch_no,
+      Make: r.make ? r.make.toUpperCase() : '',
+      Location: r.inward_location ?? '',
+      'Balance Pcs': r.balance_pcs,
+      'Total Pcs': r.total_pcs,
+      Partial: r.balance_pcs < r.total_pcs ? 'Yes' : 'No',
+      'Balance Gross (kg)': Number(
+        calcPartialWeightKg(r.gross_qty_kg, r.balance_pcs, r.total_pcs)
+      ),
+    }));
+
+    const worksheet = XLSX.utils.json_to_sheet(exportRows);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Live Stock');
+
+    const stamp = new Date().toISOString().slice(0, 10);
+    XLSX.writeFile(workbook, `live-stock-${stamp}.xlsx`);
+    toast.success(`Exported ${exportRows.length} bundle${exportRows.length !== 1 ? 's' : ''} to Excel`);
+  }
+
   return (
     <div className="space-y-8 min-w-0 overflow-x-hidden">
       <PageHeader
@@ -75,9 +106,20 @@ export default function StockPage() {
         description="Real-time view of available bundle balance (partial stock included), grouped by batch."
         breadcrumbs={[{ label: 'Stock' }]}
         actions={
-          <Link href="/issue/new" className={cn(buttonVariants({ variant: 'outline' }), 'inline-flex items-center')}>
-            Issue from Stock
-          </Link>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              onClick={handleDownloadExcel}
+              disabled={isLoading || stock.length === 0}
+              className="inline-flex items-center"
+            >
+              <Download className="mr-2 size-4" />
+              Download Excel
+            </Button>
+            <Link href="/issue/new" className={cn(buttonVariants({ variant: 'outline' }), 'inline-flex items-center')}>
+              Issue from Stock
+            </Link>
+          </div>
         }
       />
 

@@ -284,15 +284,21 @@ export async function deleteInwardEntry(
   }
 
   const alreadyDeleted = await readDeletedEntityIds('inward');
-  if (alreadyDeleted.has(trimmedId)) {
-    throw new DeleteValidationError(`Inward ${trimmedId} was already deleted`);
-  }
+  const wasAlreadyArchived = alreadyDeleted.has(trimmedId);
 
   const inwardRows = await readSheet('inward_stock');
   const inwardRow = inwardRows.find((row) => row[INWARD_COL.inward_id] === trimmedId);
   if (!inwardRow) {
-    throw new DeleteValidationError(`Inward bundle ${trimmedId} not found`);
+    // Row is gone from stock. If it was previously archived, the delete already
+    // completed; otherwise the id simply does not exist.
+    throw new DeleteValidationError(
+      wasAlreadyArchived
+        ? `Inward ${trimmedId} was already deleted`
+        : `Inward bundle ${trimmedId} not found`
+    );
   }
+  // If we reach here the row is still present in stock. A leftover archive marker
+  // means a previous delete failed midway — fall through and finish removing it.
 
   const inward = rowToInward(inwardRow);
   const issueRows = await readSheet('issues');
@@ -319,17 +325,22 @@ export async function deleteInwardEntry(
   const reversalNote =
     `Removed bundle from stock (${inward.total_pcs} pcs, invoice ${inward.invoice_no})`;
 
-  await appendDeletedEntry([
-    uuidv4(),
-    'inward',
-    inward.inward_id,
-    new Date().toISOString(),
-    deletedReason.trim(),
-    reversalNote,
-    JSON.stringify(inwardRowToRecord(inwardRow)),
-  ]);
-
+  // Remove the actual stock row first so a failure here never leaves a phantom
+  // entry that is archived but still visible in the inward list.
   await deleteSheetRowById('inward_stock', INWARD_COL.inward_id, trimmedId);
+
+  // Only archive once; a prior failed delete may have already written the marker.
+  if (!wasAlreadyArchived) {
+    await appendDeletedEntry([
+      uuidv4(),
+      'inward',
+      inward.inward_id,
+      new Date().toISOString(),
+      deletedReason.trim(),
+      reversalNote,
+      JSON.stringify(inwardRowToRecord(inwardRow)),
+    ]);
+  }
 
   return {
     inward_id: inward.inward_id,
