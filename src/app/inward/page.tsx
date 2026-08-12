@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import useSWR from 'swr';
 import Link from 'next/link';
 import { ChevronDown, ChevronRight, Package, PackagePlus, Trash2 } from 'lucide-react';
@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { buttonVariants, Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { SectionCard } from '@/components/ui/section-card';
+import { SearchInput, matchesQuery } from '@/components/ui/search-input';
 import { EmptyState } from '@/components/ui/empty-state';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { TableSkeleton } from '@/components/loading-skeleton';
@@ -65,12 +66,32 @@ export default function InwardPage() {
   const { data: vendorData } = useSWR('/api/vendors', fetcher);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [deleteTarget, setDeleteTarget] = useState<InvoiceGroup | null>(null);
+  const [query, setQuery] = useState('');
 
   const inward: InwardStock[] = inwardData?.inward ?? [];
   const vendors: Vendor[] = vendorData?.vendors ?? [];
   const vendorMap = Object.fromEntries(vendors.map((v) => [v.vendor_id, v.vendor_name]));
 
-  const groups = groupByImport(inward).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const allGroups = groupByImport(inward).sort((a, b) => b.created_at.localeCompare(a.created_at));
+
+  const groups = useMemo(() => {
+    if (!query.trim()) return allGroups;
+    return allGroups.filter((g) =>
+      matchesQuery(
+        query,
+        g.invoice_no,
+        formatMake(g.make),
+        formatInwardLocation(g.inward_location),
+        vendorMap[g.vendor_id] ?? g.vendor_id,
+        formatDate(g.invoice_date),
+        g.totalIngots,
+        g.inStock,
+        g.issued,
+        ...g.rows.flatMap((r) => [r.ingot_batch_no, r.batch_no, r.status, r.net_qty_kg, r.gross_qty_kg])
+      )
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allGroups, query, vendorData]);
 
   function canDeleteInvoice(group: InvoiceGroup): boolean {
     return group.rows.every(
@@ -129,6 +150,13 @@ export default function InwardPage() {
       <SectionCard
         title="Inward Register"
         description={`${groups.length} invoice${groups.length !== 1 ? 's' : ''} · ${inward.length} total bundles`}
+        action={
+          <SearchInput
+            value={query}
+            onChange={setQuery}
+            placeholder="Search invoice, make, vendor, bundle…"
+          />
+        }
         noPadding
       >
         {isLoading ? (
@@ -136,13 +164,21 @@ export default function InwardPage() {
             <TableSkeleton rows={8} />
           </div>
         ) : groups.length === 0 ? (
-          <EmptyState
-            icon={Package}
-            title="No inward entries"
-            description="Import your first vendor packing slip to start building inventory."
-            actionLabel="New Inward"
-            actionHref="/inward/new"
-          />
+          query.trim() ? (
+            <EmptyState
+              icon={Package}
+              title="No matching entries"
+              description={`No inward entries match "${query}". Try a different search.`}
+            />
+          ) : (
+            <EmptyState
+              icon={Package}
+              title="No inward entries"
+              description="Import your first vendor packing slip to start building inventory."
+              actionLabel="New Inward"
+              actionHref="/inward/new"
+            />
+          )
         ) : (
           <div className="data-table-wrap rounded-none border-0">
             <table>

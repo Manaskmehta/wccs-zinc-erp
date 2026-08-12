@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import useSWR from 'swr';
 import { toast } from 'sonner';
 import { Factory, Plus } from 'lucide-react';
@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/ui/page-header';
 import { SectionCard } from '@/components/ui/section-card';
+import { SearchInput, matchesQuery } from '@/components/ui/search-input';
 import { EmptyState } from '@/components/ui/empty-state';
 import { TableSkeleton } from '@/components/loading-skeleton';
 import { formatDate } from '@/lib/format';
@@ -21,8 +22,13 @@ export default function PlantsPage() {
   const [plantName, setPlantName] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [query, setQuery] = useState('');
 
   const plants: Plant[] = data?.plants ?? [];
+  const filteredPlants = useMemo(
+    () => plants.filter((p) => matchesQuery(query, p.plant_name, formatDate(p.created_at))),
+    [plants, query]
+  );
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -78,13 +84,28 @@ export default function PlantsPage() {
         {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
       </SectionCard>
 
-      <SectionCard title="All Plants" description={`${plants.length} registered`} noPadding>
+      <SectionCard
+        title="All Plants"
+        description={`${filteredPlants.length} of ${plants.length} registered`}
+        action={
+          plants.length > 0 ? (
+            <SearchInput value={query} onChange={setQuery} placeholder="Search plants…" />
+          ) : undefined
+        }
+        noPadding
+      >
         {isLoading ? (
           <div className="p-6">
             <TableSkeleton rows={5} />
           </div>
         ) : plants.length === 0 ? (
           <EmptyState icon={Factory} title="No plants yet" description="Add a plant before issuing stock." />
+        ) : filteredPlants.length === 0 ? (
+          <EmptyState
+            icon={Factory}
+            title="No matching plants"
+            description={`No plants match "${query}". Try a different search.`}
+          />
         ) : (
           <div className="data-table-wrap rounded-none border-0 border-t">
             <table>
@@ -95,7 +116,7 @@ export default function PlantsPage() {
                 </tr>
               </thead>
               <tbody>
-                {plants.map((p) => (
+                {filteredPlants.map((p) => (
                   <tr key={p.plant_id}>
                     <td className="cell-clip font-semibold text-foreground">{p.plant_name}</td>
                     <td className="hidden sm:table-cell text-muted-foreground">{formatDate(p.created_at)}</td>

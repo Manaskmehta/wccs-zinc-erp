@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { buttonVariants, Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { SectionCard } from '@/components/ui/section-card';
+import { SearchInput, matchesQuery } from '@/components/ui/search-input';
 import { EmptyState } from '@/components/ui/empty-state';
 import { TableSkeleton } from '@/components/loading-skeleton';
 import { DeleteEntryDialog } from '@/components/delete-entry-dialog';
@@ -53,14 +54,32 @@ export default function IssuePage() {
   const { data: plantData } = useSWR('/api/plants', fetcher);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [deleteTarget, setDeleteTarget] = useState<Issue | null>(null);
+  const [query, setQuery] = useState('');
 
   const plants: Plant[] = plantData?.plants ?? [];
   const plantMap = Object.fromEntries(plants.map((p) => [p.plant_id, p.plant_name]));
 
-  const groups = useMemo(() => {
+  const allGroups = useMemo(() => {
     const issues: Issue[] = issuesData?.issues ?? [];
     return groupIssues(issues).sort((a, b) => compareDateStrings(a.issue_date, b.issue_date));
   }, [issuesData?.issues]);
+
+  const groups = useMemo(() => {
+    if (!query.trim()) return allGroups;
+    return allGroups.filter((g) =>
+      matchesQuery(
+        query,
+        g.shift,
+        formatIssueTime(g.time),
+        formatDate(g.issue_date),
+        plantMap[g.plant_id] ?? g.plant_id,
+        g.totalPcs,
+        g.totalGross,
+        ...g.rows.flatMap((r) => [r.ingot_batch_no, r.issued_pcs, r.gross_qty_kg])
+      )
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allGroups, query, plantData]);
 
   function toggle(key: string) {
     setExpanded((prev) => {
@@ -106,6 +125,13 @@ export default function IssuePage() {
       <SectionCard
         title="Issue Register"
         description={`${groups.length} issue${groups.length !== 1 ? 's' : ''} recorded · expand a row to delete individual entries`}
+        action={
+          <SearchInput
+            value={query}
+            onChange={setQuery}
+            placeholder="Search shift, date, plant, bundle…"
+          />
+        }
         noPadding
       >
         {isLoading ? (
@@ -113,13 +139,21 @@ export default function IssuePage() {
             <TableSkeleton rows={8} />
           </div>
         ) : groups.length === 0 ? (
-          <EmptyState
-            icon={FileOutput}
-            title="No issues recorded"
-            description="Issue bundles from stock to a plant to start building your outbound register."
-            actionLabel="Create Issue"
-            actionHref="/issue/new"
-          />
+          query.trim() ? (
+            <EmptyState
+              icon={FileOutput}
+              title="No matching issues"
+              description={`No issues match "${query}". Try a different search.`}
+            />
+          ) : (
+            <EmptyState
+              icon={FileOutput}
+              title="No issues recorded"
+              description="Issue bundles from stock to a plant to start building your outbound register."
+              actionLabel="Create Issue"
+              actionHref="/issue/new"
+            />
+          )
         ) : (
           <div className="data-table-wrap rounded-none border-0">
             <table>

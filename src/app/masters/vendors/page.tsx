@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import useSWR from 'swr';
 import { toast } from 'sonner';
 import { Truck, Plus } from 'lucide-react';
@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/ui/page-header';
 import { SectionCard } from '@/components/ui/section-card';
+import { SearchInput, matchesQuery } from '@/components/ui/search-input';
 import { EmptyState } from '@/components/ui/empty-state';
 import { TableSkeleton } from '@/components/loading-skeleton';
 import { formatDate } from '@/lib/format';
@@ -23,8 +24,16 @@ export default function VendorsPage() {
   const [contact, setContact] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [query, setQuery] = useState('');
 
   const vendors: Vendor[] = data?.vendors ?? [];
+  const filteredVendors = useMemo(
+    () =>
+      vendors.filter((v) =>
+        matchesQuery(query, v.vendor_name, v.gst_no, v.contact, formatDate(v.created_at))
+      ),
+    [vendors, query]
+  );
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -88,7 +97,12 @@ export default function VendorsPage() {
 
       <SectionCard
         title="All Vendors"
-        description={`${vendors.length} registered supplier${vendors.length !== 1 ? 's' : ''}`}
+        description={`${filteredVendors.length} of ${vendors.length} registered supplier${vendors.length !== 1 ? 's' : ''}`}
+        action={
+          vendors.length > 0 ? (
+            <SearchInput value={query} onChange={setQuery} placeholder="Search name, GST, contact…" />
+          ) : undefined
+        }
         noPadding
       >
         {isLoading ? (
@@ -100,6 +114,12 @@ export default function VendorsPage() {
             icon={Truck}
             title="No vendors yet"
             description="Add your first supplier to start recording inward stock from packing slips."
+          />
+        ) : filteredVendors.length === 0 ? (
+          <EmptyState
+            icon={Truck}
+            title="No matching vendors"
+            description={`No vendors match "${query}". Try a different search.`}
           />
         ) : (
           <div className="data-table-wrap rounded-none border-0 border-t">
@@ -113,7 +133,7 @@ export default function VendorsPage() {
                 </tr>
               </thead>
               <tbody>
-                {vendors.map((v) => (
+                {filteredVendors.map((v) => (
                   <tr key={v.vendor_id}>
                     <td className="cell-clip font-semibold text-foreground">{v.vendor_name}</td>
                     <td className="hidden sm:table-cell font-mono text-xs text-muted-foreground">{v.gst_no || '—'}</td>

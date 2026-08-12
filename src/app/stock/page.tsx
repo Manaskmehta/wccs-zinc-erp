@@ -9,6 +9,7 @@ import { ChevronDown, ChevronRight, Download, Warehouse } from 'lucide-react';
 import { PageHeader } from '@/components/ui/page-header';
 import { StatCard } from '@/components/ui/stat-card';
 import { SectionCard } from '@/components/ui/section-card';
+import { SearchInput, matchesQuery } from '@/components/ui/search-input';
 import { EmptyState } from '@/components/ui/empty-state';
 import { StatCardSkeleton, TableSkeleton } from '@/components/loading-skeleton';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -50,9 +51,31 @@ function groupByBatch(stock: InwardStock[]): BatchGroup[] {
 export default function StockPage() {
   const { data, isLoading } = useSWR('/api/issue/stock', fetcher);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [query, setQuery] = useState('');
 
   const stock: InwardStock[] = data?.stock ?? [];
-  const groups = useMemo(() => groupByBatch(data?.stock ?? []), [data?.stock]);
+  const allGroups = useMemo(() => groupByBatch(data?.stock ?? []), [data?.stock]);
+
+  const groups = useMemo(() => {
+    if (!query.trim()) return allGroups;
+    return allGroups.filter((g) =>
+      matchesQuery(
+        query,
+        g.batch_no,
+        g.make,
+        g.count,
+        g.rows.reduce((sum, r) => sum + r.balance_pcs, 0),
+        ...g.rows.flatMap((r) => [
+          r.invoice_no,
+          r.ingot_batch_no,
+          r.make,
+          r.inward_location,
+          r.balance_pcs,
+          r.total_pcs,
+        ])
+      )
+    );
+  }, [allGroups, query]);
   const totalBalancePcs = stock.reduce((sum, r) => sum + r.balance_pcs, 0);
   const totalGross = formatWeightKg(
     stock.reduce(
@@ -135,6 +158,13 @@ export default function StockPage() {
       <SectionCard
         title="Stock by Batch"
         description={`${groups.length} batch${groups.length !== 1 ? 'es' : ''} in inventory`}
+        action={
+          <SearchInput
+            value={query}
+            onChange={setQuery}
+            placeholder="Search batch, make, invoice, bundle…"
+          />
+        }
         noPadding
       >
         {isLoading ? (
@@ -142,13 +172,21 @@ export default function StockPage() {
             <TableSkeleton rows={8} />
           </div>
         ) : groups.length === 0 ? (
-          <EmptyState
-            icon={Warehouse}
-            title="No stock available"
-            description="All bundles have been issued or no inward entries exist yet."
-            actionLabel="Add Inward Stock"
-            actionHref="/inward/new"
-          />
+          query.trim() ? (
+            <EmptyState
+              icon={Warehouse}
+              title="No matching stock"
+              description={`No stock matches "${query}". Try a different search.`}
+            />
+          ) : (
+            <EmptyState
+              icon={Warehouse}
+              title="No stock available"
+              description="All bundles have been issued or no inward entries exist yet."
+              actionLabel="Add Inward Stock"
+              actionHref="/inward/new"
+            />
+          )
         ) : (
           <div className="data-table-wrap rounded-none border-0">
             <table>
